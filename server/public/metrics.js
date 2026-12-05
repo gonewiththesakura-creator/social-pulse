@@ -1,0 +1,4 @@
+const MonitorMetrics={
+ id(raw){try{const u=new URL(raw);if(u.hostname.includes('instagram'))return 'ig:'+u.pathname.match(/\/(?:reel|p)\/([^/]+)/)?.[1];if(u.hostname.includes('tiktok'))return 'tt:'+u.pathname.match(/\/(?:video|photo)\/(\d+)/)?.[1];if(u.hostname.includes('youtube'))return 'yt:'+(u.searchParams.get('v')||u.pathname.match(/\/shorts\/([^/]+)/)?.[1]);if(u.hostname==='x.com')return 'x:'+u.pathname.match(/\/status\/(\d+)/)?.[1];if(u.hostname.includes('facebook'))return 'fb:'+u.pathname.match(/\/reel\/(\d+)/)?.[1];return raw;}catch{return raw;}},
+ merge(items){const map=new Map();for(const item of items){const key=this.id(item.url);if(!key||key.endsWith(':undefined'))continue;const prior=map.get(key);if(!prior)map.set(key,{...item,id:key});else{const merged={...prior};for(const [k,v]of Object.entries(item))if(v!==null&&v!==undefined&&v!=='')merged[k]=v;map.set(key,merged);}}return [...map.values()];}
+};

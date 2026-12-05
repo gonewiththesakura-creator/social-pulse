@@ -1,0 +1,8 @@
+let syncQueue=Promise.resolve();function cloudSync(){const next=syncQueue.catch(()=>{}).then(cloudSyncImpl);syncQueue=next;return next;}
+const CLOUD_URL='http://127.0.0.1:8791';
+async function cloudSyncImpl(){const d=await chrome.storage.local.get(['cloudToken','cloudEnabled','accounts','history']);if(!d.cloudEnabled)return;try{const accounts=d.accounts||[];const history=(d.history||[]).map(r=>({url:r.url,account:r.account,platform:r.platform,version:r.version,at:r.at,kind:r.kind,followers:r.followers,followersValue:r.followersValue,followersApproximate:r.followersApproximate,status:r.status,items:(r.items||[]).map(i=>({url:i.url,title:i.title,views:i.views,viewsValue:i.viewsValue,viewsApproximate:i.viewsApproximate,viewsCheckedAt:i.viewsCheckedAt,likes:i.likes,likesValue:i.likesValue,metric:i.metric,thumbnail:i.thumbnail,thumbnailKind:i.thumbnailKind}))}));const response=await fetch(CLOUD_URL+'/api/upload',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Authorization:'Bearer '+d.cloudToken},body:JSON.stringify({accounts,history}),signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('HTTP '+response.status);const result=await response.json();await chrome.storage.local.set({cloudLastSync:result.syncedAt,cloudError:null});}catch(e){await chrome.storage.local.set({cloudError:'同步失败：'+e.message});}}
+chrome.runtime.onMessage.addListener((m,s,reply)=>{if(m.type==='cloudSync'){cloudSync().then(()=>reply({ok:true}));return true;}});
+chrome.alarms.onAlarm.addListener(a=>{if(a.name==='cloudRetry')cloudSync();});
+chrome.runtime.onInstalled.addListener(()=>chrome.alarms.create('cloudRetry',{periodInMinutes:15,delayInMinutes:15}));
+
+chrome.runtime.onInstalled.addListener(()=>cloudSync().catch(()=>{}));

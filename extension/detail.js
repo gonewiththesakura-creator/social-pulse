@@ -1,0 +1,7 @@
+// Each call reads only visible detail-page counters. Missing public values stay null.
+(()=>{const host=location.hostname;const firstText=selector=>document.querySelector(selector)?.textContent?.trim()||null;const video=[...document.querySelectorAll('video')].find(v=>v.getClientRects().length);let views=null,likes=null,thumbnail=video?.poster||null,thumbnailKind=thumbnail?'平台封面（非首帧）':null;
+if(host.includes('tiktok')){likes=firstText('[data-e2e="like-count"]');views=firstText('[data-e2e="video-views"]');}
+if(host==='x.com'){const id=location.pathname.match(/\/status\/(\d+)/)?.[1];const article=[...document.querySelectorAll('article')].find(a=>a.querySelector(`a[href*="/status/${id}"]`));views=article?.querySelector('a[href$="/analytics"]')?.getAttribute('aria-label')||null;likes=article?.querySelector('[data-testid="like"],[data-testid="unlike"]')?.getAttribute('aria-label')||null;}
+if(host.includes('youtube')){const el=document.querySelector('ytd-watch-flexy:not([hidden])');views=el?.querySelector('#info .view-count,#info-container .view-count')?.textContent?.trim()||null;}
+if(host.includes('facebook')||host.includes('instagram')){const root=document.querySelector('[role="dialog"]')||document.querySelector('main')||document.body;const m=(root.innerText||'').match(/(?:\d[\d,.]*(?:\s*[KMBkmb万萬亿億])?\s*(?:views|次播放|次观看|次觀看))|(?:(?:播放次数|觀看次數)[：:\s]*\d[\d,.]*)/i);views=m?.[0]||null;}
+return {views,likes,thumbnail,thumbnailKind,detailCheckedAt:new Date().toISOString(),detailStatus:views?'已读公开播放字段':'详情页未读到公开播放字段'};})();
